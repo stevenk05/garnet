@@ -841,7 +841,8 @@ namespace Garnet.server
                     var newValue = input.parseState.GetArgSliceByRef(1).ReadOnlySpan;
 
                     var totalLength = newValue.Length + offset;
-                    if (totalLength > logRecord.ValueSpan.Length)
+                    var previousLength = logRecord.ValueSpan.Length;
+                    if (totalLength > previousLength)
                     {
                         // Try to grow in place. We are not changing the presence of ETag or Expiration
                         if (logRecord.DataHeader.ValueIsInline)
@@ -861,6 +862,9 @@ namespace Garnet.server
                         }
                     }
 
+                    // Growing in place reuses bytes that held an older, longer value, so zero the gap first.
+                    if (offset > previousLength)
+                        logRecord.ValueSpan.Slice(previousLength, offset - previousLength).Clear();
                     newValue.CopyTo(logRecord.ValueSpan.Slice(offset));
                     if (!TryCopyValueLengthToOutput(logRecord.ValueSpan, ref output))
                         return IPUResult.Failed;

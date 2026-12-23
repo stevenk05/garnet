@@ -5679,6 +5679,22 @@ namespace Garnet.test
         }
 
         /// <summary>
+        /// SETRANGE past the end of a value that SET shortened fills the gap with zeros, not with the bytes of the longer old value.
+        /// </summary>
+        [Test]
+        public void SetRangeAfterShorterSetZeroFillsGap()
+        {
+            using var redis = ConnectionMultiplexer.Connect(TestUtils.GetConfig());
+            var db = redis.GetDatabase(0);
+
+            var key = "setrangeGap";
+            ClassicAssert.IsTrue(db.StringSet(key, "hello-world"));
+            ClassicAssert.IsTrue(db.StringSet(key, "hi"));
+            ClassicAssert.AreEqual(9, (long)db.Execute("SETRANGE", key, 8, "X"));
+            ClassicAssert.AreEqual("hi\0\0\0\0\0\0X", db.StringGet(key).ToString());
+        }
+
+        /// <summary>
         /// APPEND rejects a result longer than the maximum string size, as SETRANGE does, and leaves the value unchanged.
         /// </summary>
         [Test]
