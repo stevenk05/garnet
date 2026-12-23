@@ -5679,6 +5679,28 @@ namespace Garnet.test
         }
 
         /// <summary>
+        /// SETBIT and BITFIELD keep a key's expiration when they make the string longer, as SETRANGE does.
+        /// </summary>
+        [Test]
+        public void SetBitAndBitFieldGrowthKeepsExpiration()
+        {
+            using var redis = ConnectionMultiplexer.Connect(TestUtils.GetConfig());
+            var db = redis.GetDatabase(0);
+
+            var key = "bitGrowTtl";
+            ClassicAssert.IsTrue(db.StringSet(key, "a", TimeSpan.FromSeconds(100)));
+            ClassicAssert.IsFalse(db.StringSetBit(key, 100, true));
+            ClassicAssert.IsTrue(db.KeyTimeToLive(key).HasValue);
+            ClassicAssert.AreEqual(13, db.StringLength(key));
+
+            var bitFieldKey = "bitFieldGrowTtl";
+            ClassicAssert.IsTrue(db.StringSet(bitFieldKey, "a", TimeSpan.FromSeconds(100)));
+            _ = db.Execute("BITFIELD", bitFieldKey, "SET", "u1", "100", "1");
+            ClassicAssert.IsTrue(db.KeyTimeToLive(bitFieldKey).HasValue);
+            ClassicAssert.AreEqual(13, db.StringLength(bitFieldKey));
+        }
+
+        /// <summary>
         /// APPEND rejects a result longer than the maximum string size, as SETRANGE does, and leaves the value unchanged.
         /// </summary>
         [Test]

@@ -663,11 +663,9 @@ namespace Garnet.server
                         var newLength = BitmapManager.Length(bOffset);
                         if (logRecord.DataHeader.ValueIsInline)
                         {
-                            // We are removing expiration and not changing ETag presence. Precheck adequate length before making any changes.
-                            if (!logRecord.CanGrowPinnedValue(newLength, newETagLen: logRecord.ETagLen, newExpirationLen: 0, out var valueAddress, out var valueLength))
+                            // Growing keeps the expiration and ETag. If there is no room, copy-update carries the expiration over.
+                            if (!logRecord.CanGrowPinnedValue(newLength, newETagLen: logRecord.ETagLen, newExpirationLen: logRecord.ExpirationLen, out var valueAddress, out var valueLength))
                                 return IPUResult.Failed;
-                            // Remove Expiration first to free up the space for value growth.
-                            _ = logRecord.RemoveExpiration();
                             if (!logRecord.TrySetPinnedValueLength(newLength, valueAddress, ref valueLength, zeroInit: true))
                             {
                                 Debug.Fail("Should have succeeded in growing the value as we have ensured there was space there already");
@@ -681,7 +679,6 @@ namespace Garnet.server
                             functionsState.storeWrapper.store.Log.PopulateRecordSizeInfo(ref sizeInfo);
                             if (!logRecord.TrySetContentLengths(newLength, in sizeInfo, zeroInit: true))
                                 return IPUResult.Failed;
-                            _ = logRecord.RemoveExpiration();
                             sizeInfo.AssertOptionalsIfSet(logRecord.DataHeader);
                         }
                     }
@@ -703,11 +700,9 @@ namespace Garnet.server
                         var newLength = BitmapManager.LengthFromType(bitFieldArgs);
                         if (logRecord.DataHeader.ValueIsInline)
                         {
-                            // We are removing expiration and not changing ETag presence. Precheck adequate length before making any changes.
-                            if (!logRecord.CanGrowPinnedValue(newLength, newETagLen: logRecord.ETagLen, newExpirationLen: 0, out var valueAddress, out var valueLength))
+                            // Growing keeps the expiration and ETag. If there is no room, copy-update carries the expiration over.
+                            if (!logRecord.CanGrowPinnedValue(newLength, newETagLen: logRecord.ETagLen, newExpirationLen: logRecord.ExpirationLen, out var valueAddress, out var valueLength))
                                 return IPUResult.Failed;
-                            // Remove Expiration first to free up the space for value growth.
-                            _ = logRecord.RemoveExpiration();
                             if (!logRecord.TrySetPinnedValueLength(newLength, valueAddress, ref valueLength, zeroInit: true))
                             {
                                 Debug.Fail("Should have succeeded in growing the value as we have ensured there was space there already");
@@ -721,7 +716,6 @@ namespace Garnet.server
                             functionsState.storeWrapper.store.Log.PopulateRecordSizeInfo(ref sizeInfo);
                             if (!logRecord.TrySetContentLengths(newLength, in sizeInfo, zeroInit: true))
                                 return IPUResult.Failed;
-                            _ = logRecord.RemoveExpiration();
                             sizeInfo.AssertOptionalsIfSet(logRecord.DataHeader);
                         }
                     }
